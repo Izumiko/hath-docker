@@ -8,7 +8,8 @@ RUN $JAVA_HOME/bin/jlink \
       --compress=zip-6 \
       --output /custom-jre
 
-ARG HATH_SRC=https://repo.e-hentai.org/hath/HentaiAtHome_1.6.5_src.zip
+ARG HATH_VERSION=1.6.6
+ARG HATH_SRC=https://upld.e-hentai.org/hath/HentaiAtHome_${HATH_VERSION}_src.zip
 
 WORKDIR /root
 COPY start.sh start.sh

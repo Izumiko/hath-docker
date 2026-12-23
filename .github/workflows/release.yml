@@ -24,7 +24,16 @@ jobs:
       - name: Build
         shell: pwsh
         run: |
-          $zipUrl = "https://repo.e-hentai.org/hath/HentaiAtHome_1.6.4_src.zip"
+          $dockerfile = Get-Content -Path "Dockerfile" -Raw
+          if ($dockerfile -notmatch '(?m)^ARG\s+HATH_VERSION=(.+?)\r?$') {
+            throw "Failed to parse HATH_VERSION from Dockerfile"
+          }
+          $hathVersion = $Matches[1].Trim()
+          if ($dockerfile -notmatch '(?m)^ARG\s+HATH_SRC=(.+?)\r?$') {
+            throw "Failed to parse HATH_SRC from Dockerfile"
+          }
+          $zipUrl = $Matches[1].Trim().Replace('${HATH_VERSION}', $hathVersion)
+          Write-Host "Resolved H@H source URL: $zipUrl"
           $zipPath = "hath.zip"
           $extractPath = "hath"
           $sourcePath = Join-Path $extractPath "src"
@@ -40,7 +49,17 @@ jobs:
           
           Write-Host "Extracting archive..."
           Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
-          
+
+          Write-Host "Applying patches..."
+          $patchFiles = Get-ChildItem -Path "patches" -Filter "*.patch" | Sort-Object Name
+          foreach ($patch in $patchFiles) {
+            Write-Host "Applying $($patch.Name)..."
+            git apply --directory=$extractPath $patch.FullName
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to apply patch: $($patch.Name)"
+            }
+          }
+
           if (Test-Path $guiDir) {
             Write-Host "Removing GUI directory..."
             Remove-Item $guiDir -Recurse -Force
